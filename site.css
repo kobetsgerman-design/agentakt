@@ -13,7 +13,7 @@
   --shadow: 0 24px 60px rgba(8, 5, 3, .6);
 }
 * { box-sizing: border-box; }
-html { color-scheme: dark; -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+html { color-scheme: only light; scrollbar-color: #4A3B30 #120E0B; -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
 html.locked { overflow: hidden; }
 body { margin: 0; background: var(--bg); color: var(--paper); font: 400 16px/1.6 var(--f-body); overflow-x: hidden; }
 body::after { content: ""; position: fixed; inset: 0; z-index: 40; pointer-events: none; opacity: .05;
