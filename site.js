@@ -12,7 +12,7 @@
   var M = window.AA_MODULES, N = window.AA_NICHES, COLS = window.AA_COLS;
   var NS = 'http://www.w3.org/2000/svg';
   var LOCK = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="5.5" width="8" height="5" rx="1.2"/><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5"/></svg>';
-  var MARK = '<svg viewBox="328 253 424 424" aria-hidden="true"><use href="#mark"/></svg>';
+  var MARK = '<svg aria-hidden="true"><use href="#mark"/></svg>';
 
   /* ---------- автокачество: на медленных устройствах отключаем тяжёлое ---------- */
   (function () {
@@ -269,6 +269,10 @@
     (function step() { if (!li.isConnected || o.typed !== 1) return; k += 2; sp.textContent = full.slice(0, k); if (k < full.length) o.tm = setTimeout(step, 22); else o.typed = 2; })();
   }
   function render() {
+    var chat = $('#ph-chat'), moved = null;
+    if (chat && els.some(function (o) { return o.e.parentNode === chat && o.e.classList.contains('on') !== (t >= (o.s || 0) && t < o.end); })) {
+      moved = [].map.call(chat.children, function (c) { return [c, c.offsetParent ? c.getBoundingClientRect().top : null]; });
+    }
     for (var i = 0; i < els.length; i++) {
       var o = els[i], c = o.e.classList;
       if (o.s != null || o.end < 99) c.toggle('on', t >= (o.s || 0) && t < o.end);
@@ -281,7 +285,14 @@
         else if (on && o.typed === 1 && !playing) { clearTimeout(o.tm); o.typed = 2; o.e.lastChild.textContent = o.e.dataset.full; }
       }
     }
-    var chat = $('#ph-chat'); if (chat && t >= 9.5) chat.scrollTop = chat.scrollHeight;
+    if (moved) {
+      if (playing && !reduce) moved.forEach(function (p) {
+        if (p[1] === null || !p[0].offsetParent) return;
+        var d = p[1] - p[0].getBoundingClientRect().top;
+        if (Math.abs(d) > 2) p[0].animate([{ transform: 'translateY(' + d + 'px)' }, { transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.16,1,.3,1)' });
+      });
+      chat.scrollTo({ top: chat.scrollHeight, behavior: playing && !reduce ? 'smooth' : 'auto' });
+    }
     var st = 0; STAGES.forEach(function (s, k) { if (t >= s[1]) st = k; });
     var f = Math.min(1, t / END);
     $('#lab-bar').style.transform = 'scaleX(' + f + ')';
@@ -328,7 +339,7 @@
     render(); raf = requestAnimationFrame(loop);
   }
   function seek(v, play) { t = clamp(v, 0, END); render(); setPlaying(play && t < END && !reduce); }
-  function restart() { userScrolled = false; build(); body.scrollTop = 0; t = 0; stageNow = -1; if (reduce) seek(END, false); else seek(0, true); }
+  function restart() { userScrolled = false; build(); body.scrollTop = 0; if (!reduce) body.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: 'ease-out' }); t = 0; stageNow = -1; if (reduce) seek(END, false); else seek(0, true); }
 
   function rectOk(el) { var r = el.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight; }
   function flipAnim(el, out) {
@@ -360,6 +371,9 @@
     if (to && rectOk(to) && !reduce) {
       closing = true; setPlaying(false);
       flipAnim(to, true).onfinish = function () { closing = false; dlg.close(); closed(); };
+    } else if (!reduce) {
+      closing = true; setPlaying(false);
+      dlg.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(4%)' }], { duration: 280, easing: 'ease-in', fill: 'forwards' }).onfinish = function () { var a = this; closing = false; dlg.close(); a.cancel(); closed(); };
     } else { dlg.close(); closed(); }
   }
   function closed() {
@@ -446,6 +460,7 @@
       if (ph === phase) return; phase = ph; how.dataset.phase = ph;
       steps.forEach(function (li, k) { li.classList.toggle('on', reduce ? true : k === ph); });
       desc.textContent = $('span', steps[ph]).textContent;
+      if (!reduce) desc.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.16,1,.3,1)' });
     }
     function onScroll() {
       var r = how.getBoundingClientRect(), total = how.offsetHeight - innerHeight;
@@ -458,36 +473,6 @@
     else { window.addEventListener('scroll', onScroll, { passive: true }); onScroll(); }
   })();
 
-  /* ================= карта применения ================= */
-  (function () {
-    var NAMES = ['Финансы', 'Склад', 'Климат', 'Фото', 'Видео', 'Речь', 'Маркетинг', 'СММ', 'Операции'];
-    var WORD = { '2': 'ключевой', '1': 'полезен', '0': 'по ситуации', '-1': 'не нужен' };
-    var mt = $('#mt'), h = '<thead><tr><th></th>';
-    NAMES.forEach(function (n, c) { h += '<th data-c="' + c + '"><button type="button" data-id="' + COLS[c] + '">' + n + '</button></th>'; });
-    h += '</tr></thead><tbody>';
-    N.forEach(function (n, r) {
-      h += '<tr><th scope="row">' + n.s + '</th>';
-      n.w.forEach(function (w, c) {
-        var cls = w < 0 ? 'kx' : 'k' + w;
-        h += '<td data-c="' + c + '">' + (w < 0 ? '<span class="cell kx"><i></i></span>' : '<button type="button" class="cell ' + cls + '" style="--d:' + (r + c) + '" data-id="' + COLS[c] + '" aria-label="' + n.s + ', ' + NAMES[c] + ': ' + WORD[w] + '"><i></i></button>') + '</td>';
-      });
-      h += '</tr>';
-    });
-    mt.innerHTML = h + '</tbody>';
-    mt.addEventListener('click', function (e) { var b = e.target.closest('[data-id]'); if (b) { origin = b; location.hash = '#modul/' + b.dataset.id; } });
-    $$('tbody tr', mt).forEach(function (tr) {
-      tr.addEventListener('pointerenter', function () { mt.classList.add('hl-r'); tr.classList.add('hl'); });
-      tr.addEventListener('pointerleave', function () { mt.classList.remove('hl-r'); tr.classList.remove('hl'); });
-    });
-    $$('thead th[data-c]', mt).forEach(function (th) {
-      var c = th.dataset.c, cells = $$('td[data-c="' + c + '"]', mt);
-      th.addEventListener('pointerenter', function () { mt.classList.add('hl-c'); th.classList.add('hl'); cells.forEach(function (x) { x.classList.add('hl'); }); });
-      th.addEventListener('pointerleave', function () { mt.classList.remove('hl-c'); th.classList.remove('hl'); cells.forEach(function (x) { x.classList.remove('hl'); }); });
-    });
-    $('#map-bars').innerHTML = N.map(function (n) { return [n.s, n.w.filter(function (w) { return w === 2; }).length]; })
-      .sort(function (a, b) { return b[1] - a[1]; })
-      .map(function (x) { return '<li>' + x[0] + '<b><i style="--v:' + (x[1] / 9).toFixed(3) + '"></i></b><span>' + x[1] + '</span></li>'; }).join('');
-  })();
 
   /* ================= проявление разделов ================= */
   var io = new IntersectionObserver(function (en) {
@@ -510,6 +495,236 @@
     e.preventDefault();
     $('#lead-note').textContent = 'Это прототип: заявка никуда не отправляется. Подключим Телеграм или почту, когда будете готовы.';
   });
+
+
+  /* ================= v4: заголовки, линия агента, свет, вопросы ================= */
+  if (!reduce) $$('.sec h2, .pult h2, .how h2').forEach(function (h) {
+    var words = h.textContent.trim().split(/ +/);
+    h.textContent = '';
+    words.forEach(function (w, i) {
+      var sp = document.createElement('span'); sp.className = 'hw'; sp.style.setProperty('--i', i); sp.textContent = w;
+      h.appendChild(sp); if (i < words.length - 1) h.appendChild(document.createTextNode(' '));
+    });
+    h.classList.add('split-h');
+    new IntersectionObserver(function (en, ob) { if (en[0].isIntersecting) { h.classList.add('in'); ob.disconnect(); } }, { threshold: .3 }).observe(h);
+  });
+  $$('.promo').forEach(function (e) { io.observe(e); });
+
+  (function () {
+    var main = $('#top'), spine = $('#spine');
+    if (!spine) return;
+    var fill = $('.spine__fill', spine), dot = $('.spine__dot', spine);
+    var secs = ['#pult', '#how', '#quiz', '#principles', '#start', '#faq', '#request'].map(function (q) { return $(q); });
+    var nodes = secs.map(function () { var n = document.createElement('i'); n.className = 'spine__node'; spine.appendChild(n); return n; });
+    var top = 0, h = 1, marks = [], tick = false, cur = null;
+    function pageY(el) { return el.getBoundingClientRect().top + scrollY; }
+    function measure() {
+      var base = pageY(main);
+      top = pageY(secs[0]) - base;
+      h = Math.max(1, main.offsetHeight - top - 60);
+      spine.style.top = top + 'px'; spine.style.height = h + 'px';
+      marks = secs.map(function (s, i) { var y = pageY(s) - base - top + (i ? 100 : 40); nodes[i].style.top = y + 'px'; return y; });
+      update();
+    }
+    function update() {
+      tick = false;
+      var b = $('#start').getBoundingClientRect();
+      $('.top').classList.toggle('solid', b.top < 90 && b.bottom > 0);
+      var goal = clamp(scrollY + innerHeight * .55 - pageY(spine), 0, h);
+      cur = cur === null || reduce || Math.abs(goal - cur) < .5 ? goal : cur + (goal - cur) * .12;
+      var y = cur;
+      fill.style.transform = 'scaleY(' + (y / h).toFixed(4) + ')';
+      dot.style.transform = 'translateY(' + y.toFixed(1) + 'px)';
+      dot.style.opacity = y > 0 ? 1 : 0;
+      marks.forEach(function (m, i) { var on = y >= m; nodes[i].classList.toggle('on', on); secs[i].classList.toggle('lit', on); });
+      if (cur !== goal) req();
+    }
+    function req() { if (!tick) { tick = true; requestAnimationFrame(update); } }
+    window.addEventListener('scroll', req, { passive: true });
+    window.addEventListener('resize', measure);
+    if (window.ResizeObserver) new ResizeObserver(measure).observe(main);
+    measure();
+  })();
+
+  if (window.matchMedia('(hover: hover)').matches) $$('.pr, .proof, .map__bars, .promo__chat').forEach(function (c) {
+    c.classList.add('glowy');
+    c.addEventListener('pointermove', function (e) { var r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px'); });
+  });
+
+  if (!reduce) $$('.faq details').forEach(function (d) {
+    var sum = $('summary', d), anim = null, closingNow = false;
+    sum.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (anim) anim.cancel();
+      var from = d.offsetHeight, closing = d.open && !closingNow;
+      closingNow = closing;
+      if (!closing) d.open = true;
+      var to = closing ? sum.offsetHeight + 1 : d.scrollHeight + 1;
+      anim = d.animate([{ height: from + 'px' }, { height: to + 'px' }], { duration: 420, easing: 'cubic-bezier(.16,1,.3,1)' });
+      anim.onfinish = function () { if (closing) d.open = false; closingNow = false; anim = null; };
+    });
+  });
+
+
+  /* ================= v5: крючки ================= */
+  /* переход к заявке с подсказкой в поле «Задача» */
+  var autoNote = '';
+  function toRequest(note) {
+    var ta = $('#lead textarea');
+    if (note && (!ta.value || ta.value === autoNote)) { ta.value = note; autoNote = note; }
+    window.AA_scrollTo ? window.AA_scrollTo($('#request')) : $('#request').scrollIntoView({ block: 'start' });
+  }
+  $$('[data-req]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); toRequest(a.dataset.req); }); });
+
+
+  (function () {
+    var t = $('#toast');
+    $('button', t).addEventListener('click', function () { t.hidden = true; });
+  })();
+
+  (function () {
+    var Q = [
+      ['Сверяем кассу с банком и учётом', 'finansy'], ['Считаем остатки и заказываем товар', 'sklad'],
+      ['Включаем и выключаем свет и климат', 'klimat'], ['Проверяем фотоотчёты по чек-листу', 'foto'],
+      ['Смотрим камеры: очереди и порядок', 'video'], ['Слушаем звонки сотрудников', 'rech'],
+      ['Следим за ценами и отзывами конкурентов', 'marketing'], ['Пишем посты и возвращаем клиентов', 'smm'],
+      ['Напоминаем сотрудникам про задачи', 'zadachi'], ['Собираем отчёт по всем точкам', 'kpi']
+    ];
+    var list = $('#quiz-list'), on = {};
+    function byId(id) { return M.filter(function (m) { return m.id === id; })[0]; }
+    function draw() {
+      var picked = Q.filter(function (q) { return on[q[1]]; });
+      var mods = picked.map(function (q) { return byId(q[1]); });
+      var n = mods.length;
+      $('#quiz-num').textContent = n;
+      $('#quiz-word').textContent = n % 10 === 1 && n !== 11 ? 'модуль' : (n % 10 >= 2 && n % 10 <= 4 ? 'модуля' : 'модулей');
+      var box = $('#quiz-mods');
+      $$('a', box).forEach(function (el) { if (!on[el.dataset.id]) box.removeChild(el); });
+      mods.forEach(function (m) {
+        if ($('[data-id="' + m.id + '"]', box)) return;
+        var el = document.createElement('a'); el.href = '#modul/' + m.id; el.dataset.id = m.id; el.textContent = m.name; box.appendChild(el);
+      });
+      if (!reduce) $('#quiz-num').animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 400, easing: 'cubic-bezier(.16,1,.3,1)' });
+      $('#quiz-hint').hidden = n > 0;
+      $('#quiz-go').hidden = !n;
+      $('#quiz-res').classList.toggle('on', n > 0);
+    }
+    var btns = {};
+    var nbox = $('#quiz-niches'), nActive = null;
+    N.forEach(function (n) {
+      var c = document.createElement('button'); c.type = 'button'; c.textContent = n.s; c.setAttribute('aria-pressed', 'false');
+      c.addEventListener('click', function () {
+        var same = nActive === c;
+        $$('button', nbox).forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
+        nActive = same ? null : c;
+        Q.forEach(function (q) {
+          var k = COLS.indexOf(q[1]);
+          on[q[1]] = !same && k >= 0 && n.w[k] === 2;
+          btns[q[1]].setAttribute('aria-pressed', String(!!on[q[1]]));
+        });
+        if (!same) c.setAttribute('aria-pressed', 'true');
+        draw();
+      });
+      nbox.appendChild(c);
+    });
+    Q.forEach(function (q) {
+      var b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', 'false');
+      b.innerHTML = '<i aria-hidden="true"></i><span>' + q[0] + '</span>';
+      btns[q[1]] = b;
+      b.addEventListener('click', function () { on[q[1]] = !on[q[1]]; b.setAttribute('aria-pressed', String(!!on[q[1]])); draw(); });
+      list.appendChild(b);
+    });
+    $('#quiz-go').addEventListener('click', function (e) {
+      e.preventDefault();
+      toRequest((nActive ? 'Ниша: ' + nActive.textContent + '. ' : '') + 'Делаем вручную: ' + Q.filter(function (q) { return on[q[1]]; }).map(function (q) { return q[0].toLowerCase(); }).join('; '));
+    });
+  })();
+
+
+
+  /* ================= v7: плавность прокрутки и экономия ================= */
+  /* 1. Всё, что вне экрана, не анимируется: телефон не тратит силы на невидимое */
+  (function () {
+    var list = $$('#hero, #pult, #how, #quiz, #principles, #start, #faq, #request, .nudge');
+    list.forEach(function (e) { e.classList.add('off'); });
+    var ob = new IntersectionObserver(function (en) {
+      en.forEach(function (x) { x.target.classList.toggle('off', !x.isIntersecting); });
+    }, { rootMargin: '120px 0px' });
+    list.forEach(function (e) { ob.observe(e); });
+  })();
+
+  /* 2. Первый экран мягко уходит при прокрутке */
+  (function () {
+    var inn = $('.hero__in'), hero = $('#hero'), cue = $('.cue'), toast = $('#toast'), tk = false;
+    if (reduce || !inn) return;
+    function f() {
+      tk = false;
+      var y = scrollY, h = hero.offsetHeight;
+      if (y > h) return;
+      var k = y / h;
+      inn.style.transform = 'translate3d(0,' + (y * .28).toFixed(1) + 'px,0)';
+      inn.style.opacity = (1 - k * 1.15).toFixed(3);
+      if (cue) cue.style.opacity = Math.max(0, 1 - k * 4).toFixed(3);
+      if (toast) toast.style.opacity = Math.max(0, 1 - k * 1.6).toFixed(3);
+    }
+    window.addEventListener('scroll', function () { if (!tk) { tk = true; requestAnimationFrame(f); } }, { passive: true });
+  })();
+
+  /* 3. Плавная прокрутка колесом мыши на компьютере (на телефоне — родная) */
+  (function () {
+    var fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    var cur = scrollY, target = scrollY, running = false, ease = .1;
+    function max() { return document.documentElement.scrollHeight - innerHeight; }
+    function loop() {
+      cur += (target - cur) * ease;
+      if (Math.abs(target - cur) < .5) { cur = target; running = false; }
+      window.scrollTo(0, cur);
+      if (running) requestAnimationFrame(loop);
+    }
+    function go(y, k) {
+      target = clamp(y, 0, max()); ease = k || .1;
+      if (!running) { cur = scrollY; running = true; requestAnimationFrame(loop); }
+    }
+    function scrollable(el, dy) {
+      if (!(el instanceof Element)) return false;
+      for (; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+        var cs = getComputedStyle(el);
+        if (/(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1) {
+          if (dy > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 1 : el.scrollTop > 0) return true;
+        }
+      }
+      return false;
+    }
+    var header = function () { return ($('.top') || {}).offsetHeight || 0; };
+    window.AA_scrollTo = function (el) {
+      var y = el.getBoundingClientRect().top + scrollY - (el.id === 'pult' || el.id === 'how' ? 0 : header() - 4);
+      if (reduce) window.scrollTo(0, y); else if (fine) go(y, .075); else window.scrollTo({ top: y, behavior: 'smooth' });
+    };
+    if (reduce) return;
+    root.style.scrollBehavior = 'auto';
+    /* ссылки-якоря внутри страницы */
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest('a[href^="#"]');
+      if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey) return;
+      var h = a.getAttribute('href');
+      if (h.length < 2 || h.indexOf('#modul/') === 0) return;
+      var el = document.getElementById(h.slice(1)); if (!el) return;
+      e.preventDefault();
+      window.AA_scrollTo(el);
+    });
+    if (!fine) return;
+    window.addEventListener('wheel', function (e) {
+      if (e.defaultPrevented || e.ctrlKey || root.classList.contains('locked')) return;
+      var dy = e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerHeight : 1);
+      if (Math.abs(e.deltaX) > Math.abs(dy)) return;
+      if (scrollable(e.target, dy)) return;
+      e.preventDefault();
+      if (!running) { cur = target = scrollY; }
+      go(target + dy, .1);
+    }, { passive: false });
+    /* клавиши, полоса прокрутки и прочее — подхватываем позицию */
+    window.addEventListener('scroll', function () { if (!running) { cur = target = scrollY; } }, { passive: true });
+  })();
 
   route();
   // отладка: ?m=finansy&t=12&k=ok

@@ -22,8 +22,8 @@
   <meta name="color-scheme" content="only light">
   <link rel="preload" href="fonts/montserrat-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/inter-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="fonts.css?v=3">
-  <link rel="stylesheet" href="site.css?v=3">
+  <link rel="stylesheet" href="fonts.css?v=16">
+  <link rel="stylesheet" href="site.css?v=16">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -34,7 +34,7 @@
 
   <header class="top">
     <a class="brand" href="#top" aria-label="АгентАкт — на главную"><svg aria-hidden="true"><use href="#mark"/></svg><span>АГЕНТ<b>АКТ</b></span></a>
-    <nav aria-label="Разделы"><a href="#pult">Модули</a><a href="#how">Как работает</a><a href="#karta">Карта</a><a href="#principles">Принципы</a><a href="#start">Диагностика</a></nav>
+    <nav aria-label="Разделы"><a href="#pult">Модули</a><a href="#how">Как работает</a><a href="#quiz">Подбор</a><a href="#principles">Принципы</a><a href="#start">Диагностика</a></nav>
     <a class="btn" href="#request">Разобрать задачу</a>
   </header>
 
@@ -51,13 +51,24 @@
         </svg>
         <h1><span class="w" style="--i:0">Задачи</span> <span class="w" style="--i:1">—</span> <span class="w" style="--i:2">агентам,</span> <em><span class="w" style="--i:3">факты</span> <span class="w" style="--i:4">—</span> <span class="w" style="--i:5">вам</span></em></h1>
         <p class="hero__lead">ИИ-агенты каждый день проверяют деньги, склад и стандарты и пишут вам только тогда, когда нужно ваше решение.</p>
+        <a class="hero__proof" href="#proof"><b>до 35%</b><span>экономии электричества в действующей сети киберарен</span></a>
         <div class="hero__cta">
           <a class="btn" href="#pult">Открыть пульт агента</a>
           <a class="btn btn--ghost" href="#request">Разобрать мою задачу</a>
         </div>
         <div class="ticker" aria-hidden="true"><b>журнал · пример</b><span id="tick"></span></div>
       </div>
+      <a class="cue" href="#pult"><span>пульт агента</span><i></i></a>
+      <aside class="toast" id="toast" aria-label="Пример уведомления агента">
+        <a href="#modul/finansy">
+          <span class="phone__ava"><svg aria-hidden="true"><use href="#mark"/></svg></span>
+          <span class="toast__txt"><small>АгентАкт · пример</small><b>Магазин №3: в кассе не хватает 4 200 ₽ за смену</b><em>Посмотреть, как это нашли →</em></span>
+        </a>
+        <button type="button" aria-label="Закрыть уведомление">×</button>
+      </aside>
     </section>
+
+    <div class="spine" id="spine" aria-hidden="true"><i class="spine__fill"></i><b class="spine__dot"></b></div>
 
     <section class="pult grid-bg" id="pult" aria-labelledby="pult-t">
       <div class="pult__in">
@@ -76,6 +87,8 @@
       </div>
       <noscript><p class="pult__head">Модули: финансы, склад и холодильники, климат и энергия, анализ фото, анализ видео, анализ речи, маркетинг, СММ и лояльность, операционные задачи, сводка и KPI.</p></noscript>
     </section>
+
+    <div class="nudge reveal"><p>Увидели здесь свою задачу?</p><a class="btn" href="#request" data-req="">Разобрать мою задачу</a></div>
 
     <section class="how" id="how" data-phase="0" aria-labelledby="how-t">
       <div class="how__stage">
@@ -106,51 +119,58 @@
       </div>
     </section>
 
-    <section class="sec" id="karta" aria-labelledby="map-t">
-      <span class="label">Карта применения</span>
-      <h2 id="map-t">Какие модули работают в каждой нише</h2>
-      <p class="sec__lead">Наведите на нишу или модуль. Нажмите на кружок, чтобы посмотреть модуль в работе.</p>
-      <div class="map reveal" id="map">
-        <div>
-          <div class="map__scroll"><table class="mt" id="mt"></table></div>
-          <div class="map__legend"><span><i style="width:16px;height:16px;background:#E8B04A"></i>ключевой</span><span><i style="width:11px;height:11px;background:#CDBBA6;opacity:.75"></i>полезен</span><span><i style="width:7px;height:7px;background:#9C8A78"></i>по ситуации</span></div>
+    <div class="nudge reveal"><p>Хотите получать такие карточки по своему бизнесу?</p><a class="btn" href="#request" data-req="Хочу получать карточки об отклонениях по своему бизнесу">Хочу так же</a></div>
+
+    <section class="sec quiz" id="quiz" aria-labelledby="quiz-t">
+      <span class="label">Проверьте себя</span>
+      <h2 id="quiz-t">Что у вас делают вручную?</h2>
+      <p class="sec__lead">Выберите свою нишу или отметьте задачи сами. Покажем, какие модули берут это на себя.</p>
+      <div class="quiz__niches" id="quiz-niches" role="group" aria-label="Ниша"></div>
+      <div class="quiz__grid">
+        <div class="quiz__list" id="quiz-list" role="group" aria-label="Задачи"></div>
+        <div class="quiz__res" id="quiz-res">
+          <span class="label">Вам подходит</span>
+          <p class="quiz__num" aria-live="polite"><b id="quiz-num">0</b> <span id="quiz-word">модулей</span></p>
+          <div class="quiz__mods" id="quiz-mods"></div>
+          <p class="quiz__hint" id="quiz-hint">Отметьте хотя бы один пункт.</p>
+          <a class="btn" href="#request" id="quiz-go" hidden>Разобрать эти задачи</a>
         </div>
-        <div class="map__bars"><span class="label">Ключевых модулей на нишу</span><ul id="map-bars"></ul></div>
       </div>
     </section>
 
-    <section class="sec" id="principles">
+    <section class="sec grid-bg" id="principles">
       <span class="label">Принципы</span>
       <h2>Как агент себя ведёт</h2>
       <div class="cards">
         <article class="pr reveal">
-          <svg viewBox="0 0 220 64" aria-hidden="true"><circle class="i" cx="32" cy="32" r="20"/><path class="ok draw" pathLength="1" d="M23 33l6 6 12-13"/><g class="i-f"><circle class="seq1" cx="80" cy="32" r="3"/><circle class="seq2" cx="96" cy="32" r="3"/><circle class="seq3" cx="112" cy="32" r="3"/></g><rect class="i" x="140" y="18" width="70" height="28" rx="8" stroke-dasharray="4 5"/></svg>
+          <svg class="sc" viewBox="0 0 300 130" aria-hidden="true"><g style="--i:0"><rect class="sc-box" x="10" y="22" width="34" height="34" rx="9"/><path class="sc-tick" pathLength="1" d="M19 40l6 6 10-12"/></g><g style="--i:1"><rect class="sc-box" x="51" y="22" width="34" height="34" rx="9"/><path class="sc-tick" pathLength="1" d="M60 40l6 6 10-12"/></g><g style="--i:2"><rect class="sc-box" x="92" y="22" width="34" height="34" rx="9"/><path class="sc-tick" pathLength="1" d="M101 40l6 6 10-12"/></g><g style="--i:3"><rect class="sc-box" x="133" y="22" width="34" height="34" rx="9"/><path class="sc-tick" pathLength="1" d="M142 40l6 6 10-12"/></g><g style="--i:4"><rect class="sc-box" x="174" y="22" width="34" height="34" rx="9"/><path class="sc-tick" pathLength="1" d="M183 40l6 6 10-12"/></g><g style="--i:5"><rect class="sc-box" x="215" y="22" width="34" height="34" rx="9"/><path class="sc-tick" pathLength="1" d="M224 40l6 6 10-12"/></g><g style="--i:6"><rect class="sc-box" x="256" y="22" width="34" height="34" rx="9"/><path class="sc-tick" pathLength="1" d="M265 40l6 6 10-12"/></g><path class="sc-wire" d="M10 88H290"/><circle class="sc-run" cx="10" cy="88" r="4"/><text class="sc-m" x="150" y="116" text-anchor="middle">проверено · писать не о чем</text></svg>
           <h3>Всё в порядке — тишина</h3><p>Агент проверяет каждый день, а пишет только когда есть отклонение. Никаких писем на сто пунктов.</p>
         </article>
         <article class="pr reveal">
-          <svg viewBox="0 0 220 64" aria-hidden="true"><rect class="i-f seq1" x="6" y="22" width="54" height="20" rx="10"/><path class="i" d="M66 32h12"/><rect class="i-f seq2" x="84" y="22" width="54" height="20" rx="10"/><path class="i" d="M144 32h12"/><rect class="i-f seq3" x="162" y="22" width="54" height="20" rx="10"/></svg>
+          <svg class="sc" viewBox="0 0 300 130" aria-hidden="true"><rect class="sc-paper" x="36" y="6" width="228" height="118" rx="14"/><g class="sc-row" style="--i:0"><text class="sc-k" x="52" y="28">ФАКТ</text><rect class="sc-ink" x="52" y="35" width="150" height="8" rx="4"/><circle class="sc-ok-bg" cx="242" cy="33" r="9"/><path class="sc-ok" d="M238 33l3 3 6-7"/></g><g class="sc-row" style="--i:1"><text class="sc-k" x="52" y="64">ДОКАЗАТЕЛЬСТВО</text><rect class="sc-ink" x="52" y="71" width="118" height="8" rx="4"/><circle class="sc-ok-bg" cx="242" cy="69" r="9"/><path class="sc-ok" d="M238 69l3 3 6-7"/></g><g class="sc-row" style="--i:2"><text class="sc-k" x="52" y="100">ШАГ</text><rect class="sc-ink" x="52" y="107" width="134" height="8" rx="4"/><circle class="sc-ok-bg" cx="242" cy="105" r="9"/><path class="sc-ok" d="M238 105l3 3 6-7"/></g></svg>
           <h3>Факт, доказательство, шаг</h3><p>Не «кажется, что-то не так», а что случилось, чем это подтверждается и что делать дальше.</p>
         </article>
         <article class="pr reveal">
-          <svg viewBox="0 0 220 64" aria-hidden="true"><circle class="i" cx="32" cy="22" r="10"/><path class="i" d="M14 54c2-22 34-22 36 0"/><rect class="i-f press" x="86" y="20" width="56" height="26" rx="13"/><rect class="i" x="152" y="20" width="56" height="26" rx="13"/></svg>
+          <svg class="sc" viewBox="0 0 300 130" aria-hidden="true"><circle class="sc-line" cx="44" cy="42" r="16"/><path class="sc-line" d="M16 106c2-46 54-46 56 0"/><path class="sc-wire" d="M82 66H108"/><rect class="sc-box" x="108" y="24" width="182" height="84" rx="14"/><rect class="sc-bar" x="122" y="40" width="130" height="7" rx="3.5"/><rect class="sc-bar" x="122" y="54" width="92" height="7" rx="3.5"/><g class="sc-tap"><rect class="sc-btn" x="122" y="72" width="80" height="26" rx="13"/><text class="sc-bt" x="162" y="89" text-anchor="middle">Поручить</text></g><rect class="sc-ghost" x="210" y="72" width="66" height="26" rx="13"/><text class="sc-bt2" x="243" y="89" text-anchor="middle">Позже</text><circle class="sc-ripple" cx="162" cy="85" r="8"/></svg>
           <h3>Решает человек</h3><p>Автоматических штрафов и премий нет. Система показывает факт, а с человеком разговаривает человек.</p>
         </article>
         <article class="pr reveal">
-          <svg viewBox="0 0 220 64" aria-hidden="true"><circle class="i" cx="30" cy="18" r="8"/><rect class="i" x="22" y="28" width="16" height="26" rx="8"/><circle class="i" cx="58" cy="18" r="8"/><rect class="i" x="50" y="28" width="16" height="26" rx="8"/><circle class="i" cx="86" cy="18" r="8"/><rect class="i" x="78" y="28" width="16" height="26" rx="8"/><path class="dats" d="M12 12V4h10M94 4h10v8M104 54v8H94M22 62H12v-8"/><path class="i-h draw" pathLength="1" d="M130 34h70"/></svg>
+          <svg class="sc" viewBox="0 0 300 130" aria-hidden="true"><rect class="sc-box" x="10" y="6" width="280" height="118" rx="12"/><path class="sc-corner" d="M20 30V16h14M266 16h14v14M280 100v14h-14M34 114H20v-14"/><circle class="sc-rec" cx="34" cy="28" r="3.5"/><text class="sc-m" x="44" y="32">камера · зона кассы</text><g class="sc-fig" style="--i:0"><circle cx="66" cy="62" r="9"/><rect x="55" y="74" width="22" height="30" rx="11"/></g><g class="sc-fig" style="--i:1"><circle cx="112" cy="62" r="9"/><rect x="101" y="74" width="22" height="30" rx="11"/></g><g class="sc-fig" style="--i:2"><circle cx="158" cy="62" r="9"/><rect x="147" y="74" width="22" height="30" rx="11"/></g><rect class="sc-desk" x="206" y="72" width="62" height="22" rx="6"/><path class="sc-scan" d="M44 44V108"/><text class="sc-a" x="272" y="32" text-anchor="end">лиц не узнаём</text></svg>
           <h3>Без слежки за людьми</h3><p>Распознавания лиц нет, камер в приватных зонах нет. Людей предупреждаем. Проверяется работа: очередь, стандарт, задача.</p>
         </article>
         <article class="pr reveal">
-          <svg viewBox="0 0 220 64" aria-hidden="true"><rect class="i" x="6" y="8" width="160" height="48" rx="12" stroke-dasharray="6 6"/><circle class="dat bounce" cx="28" cy="32" r="5"/><rect class="i-h" x="186" y="26" width="18" height="15" rx="3"/><path class="i-h" d="M190 26v-4a5 5 0 0 1 10 0v4"/></svg>
+          <svg class="sc" viewBox="0 0 300 130" aria-hidden="true"><rect class="sc-fence" x="8" y="8" width="214" height="114" rx="16"/><rect class="sc-box" x="34" y="30" width="62" height="70" rx="8"/><path class="sc-line" d="M44 46h42M44 62h42M44 78h42"/><circle class="sc-led" cx="84" cy="46" r="2.6"/><circle class="sc-led" cx="84" cy="62" r="2.6" style="--i:1"/><circle class="sc-led" cx="84" cy="78" r="2.6" style="--i:2"/><path class="sc-wire" d="M96 65H146"/><circle class="sc-pk" cx="100" cy="65" r="4"/><circle class="sc-core" cx="172" cy="65" r="24"/><circle class="sc-dot" cx="172" cy="65" r="7"/><path class="sc-lock" d="M204 26v-4a7 7 0 0 1 14 0v4"/><rect class="sc-lockb" x="201" y="26" width="20" height="16" rx="4"/><path class="sc-cloud" d="M248 76h30a12 12 0 0 0 0-24 17 17 0 0 0-32-3 14 14 0 0 0 2 27z"/><path class="sc-cross" d="M244 40l40 48"/></svg>
           <h3>Данные остаются внутри</h3><p>Модели работают на собственных серверах. Во внешние облачные ИИ-сервисы данные не передаются.</p>
         </article>
         <article class="pr reveal">
-          <svg viewBox="0 0 220 64" aria-hidden="true"><g class="i"><path d="M8 16h56M8 32h56M8 48h56"/></g><path class="i-h seq1" d="M8 32h56"/><path class="i-h draw" pathLength="1" d="M88 32h110M184 20l14 12-14 12"/></svg>
+          <svg class="sc" viewBox="0 0 300 130" aria-hidden="true"><g class="sc-task"><rect x="10" y="12" width="176" height="22" rx="7"/><rect class="sc-bar" x="36" y="20" width="96" height="6" rx="3"/><rect class="sc-chk" x="18" y="17" width="12" height="12" rx="3"/></g><g class="sc-task sc-pick"><rect x="10" y="41" width="176" height="22" rx="7"/><rect class="sc-bar" x="36" y="49" width="128" height="6" rx="3"/><rect class="sc-chk" x="18" y="46" width="12" height="12" rx="3"/></g><g class="sc-task"><rect x="10" y="70" width="176" height="22" rx="7"/><rect class="sc-bar" x="36" y="78" width="82" height="6" rx="3"/><rect class="sc-chk" x="18" y="75" width="12" height="12" rx="3"/></g><g class="sc-task"><rect x="10" y="99" width="176" height="22" rx="7"/><rect class="sc-bar" x="36" y="107" width="112" height="6" rx="3"/><rect class="sc-chk" x="18" y="104" width="12" height="12" rx="3"/></g><path class="sc-tick2" pathLength="1" d="M20 52l4 4 7-8"/><path class="sc-arrow" pathLength="1" d="M190 52C214 52 214 66 232 66"/><circle class="sc-core" cx="260" cy="66" r="24"/><circle class="sc-dot" cx="260" cy="66" r="7"/></svg>
           <h3>Начинаем с одной задачи</h3><p>Не нужно покупать всё сразу: берём то, что делают по кругу каждую неделю.</p>
         </article>
       </div>
     </section>
 
-    <section class="sec" id="start">
+    <section class="band" id="start">
+     <div class="sec">
       <span class="label">С чего начать</span>
       <h2>Сначала диагностика, потом агент</h2>
       <p class="sec__lead">Около двух недель: показываем, где бизнес теряет деньги. Материалы остаются у вас, даже если вы решите не продолжать.</p>
@@ -167,11 +187,15 @@
           <p class="sec__lead">Сколько это даст на вашем объекте, покажет замер на диагностике.</p>
         </div>
       </div>
+     </div>
     </section>
 
-    <section class="sec" id="faq">
-      <span class="label">Вопросы</span>
-      <h2>Что обычно спрашивают</h2>
+    <section class="sec split grid-bg" id="faq">
+      <div class="split__head">
+        <span class="label">Вопросы</span>
+        <h2>Что обычно спрашивают</h2>
+        <p class="sec__lead">Не нашли свой вопрос? Напишите его в заявке ниже.</p>
+      </div>
       <div class="faq">
         <details><summary>У нас уже есть 1С. Зачем ещё что-то?</summary><p>1С показывает, что записали. Касса и банк показывают, что произошло. Агент берёт данные из всех трёх, сверяет каждый день и приносит разницу: где, когда и на какую сумму. Учётную систему он не заменяет.</p></details>
         <details><summary>Мы уже пробовали автоматизацию. Не получилось.</summary><p>Обычно потому, что программа требует вносить данные вручную. Агент берёт данные сам и пишет только тогда, когда нужно ваше решение. Ещё одного окна, куда надо заходить каждый день, не появляется.</p></details>
@@ -182,22 +206,40 @@
       </div>
     </section>
 
-    <section class="sec" id="request">
+    <section class="sec split split--req" id="request">
+      <div>
       <span class="label">Заявка на диагностику</span>
-      <h2>Какая задача у вас самая нудная?</h2>
+      <h2>Какая задача у вас самая нудная?</h2>
       <p class="sec__lead">Опишите то, что делают по кругу каждую неделю. Разберём, возьмёт ли это агент.</p>
       <form class="lead" id="lead">
         <label>Как вас зовут<input name="name" autocomplete="name" required></label>
         <label>Телефон или ник в Телеграме<input name="contact" autocomplete="tel" required></label>
         <label>Задача<textarea name="task" rows="3"></textarea></label>
-        <label class="check"><input type="checkbox" required><span>Согласен на обработку персональных данных [ССЫЛКА НА ПОЛИТИКУ]</span></label>
+        <label class="check"><input type="checkbox" required><span>Согласен на обработку персональных данных<!-- сюда ссылку на политику перед запуском формы --></span></label>
         <button class="btn" type="submit">Разобрать мою задачу</button>
         <output id="lead-note"></output>
       </form>
+      </div>
+      <aside class="promo reveal" aria-label="Что будет после заявки">
+        <div class="promo__chat">
+          <div class="promo__bar"><span class="phone__ava"><svg aria-hidden="true"><use href="#mark"/></svg></span><div><b>АгентАкт</b><small>пример переписки</small></div></div>
+          <div class="promo__msg promo__msg--me" style="--i:0">Каждое утро вручную сверяю кассу с банком</div>
+          <div class="promo__msg" style="--i:1">Это задача для модуля «Финансы»: касса, банк и учёт сверяются каждый день.</div>
+          <div class="promo__msg" style="--i:2">Разберём на диагностике и покажем, что сможет агент.</div>
+        </div>
+        <ol class="promo__steps">
+          <li style="--i:0"><b>Разбираем задачу</b><span>Что делают по кругу и откуда берутся данные.</span></li>
+          <li style="--i:1"><b>Диагностика около 2 недель</b><span>Где бизнес теряет деньги и что подключать первым.</span></li>
+          <li style="--i:2"><b>Материалы остаются у вас</b><span>Даже если решите не продолжать.</span></li>
+        </ol>
+      </aside>
     </section>
   </main>
 
-  <footer class="foot">АГЕНТАКТ · Задачи — агентам, факты — вам<br>[ТЕЛЕФОН] · [EMAIL] · [TELEGRAM] · [ГОРОД]<br>[НАИМЕНОВАНИЕ ЮРЛИЦА ИЛИ ИП] · [ИНН] · [ОГРН/ОГРНИП]</footer>
+  <!-- Заполнить и вернуть в подвал перед запуском:
+       [ТЕЛЕФОН] · [EMAIL] · [TELEGRAM] · [ГОРОД]
+       [НАИМЕНОВАНИЕ ЮРЛИЦА ИЛИ ИП] · [ИНН] · [ОГРН/ОГРНИП] -->
+  <footer class="foot">АГЕНТАКТ · Задачи — агентам, факты — вам</footer>
 
   <dialog class="lab" id="lab" aria-labelledby="lab-title">
     <div class="lab__head" id="lab-head">
@@ -220,7 +262,7 @@
     </div>
   </dialog>
 
-<script src="modules.js?v=3"></script>
-<script src="site.js?v=3"></script>
+<script src="modules.js?v=16"></script>
+<script src="site.js?v=16"></script>
 </body>
 </html>
