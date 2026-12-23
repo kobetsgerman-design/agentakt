@@ -43,7 +43,7 @@
   if (cv && !reduce) (function () {
     var ctx = cv.getContext('2d'), W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
     var pts = [], streams = [], cx = 0, cy = 0, mouse = { x: -999, y: -999 }, running = false, visible = true, born = performance.now();
-    var link = 110, mark = $('.hero__mark');
+    var link = 110, mark = $('.hero__mark'), seedW = 0, seedH = 0, prev = 0;
     function spawn(s, fresh) {
       var side = Math.floor(Math.random() * 4);
       s.x0 = side === 0 ? -20 : side === 1 ? W + 20 : Math.random() * W;
@@ -53,20 +53,25 @@
     function resize() {
       var r = cv.getBoundingClientRect(); W = r.width; H = r.height;
       cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      var m = mark.getBoundingClientRect(); cx = m.left + m.width / 2 - r.left; cy = m.top + m.height / 2 - r.top;
+      center();
+      /* на телефоне resize приходит, когда прячется адресная строка: частицы оставляем на местах */
+      if (W === seedW && Math.abs(H - seedH) < 160) return;
+      seedW = W; seedH = H;
       var low = root.classList.contains('lowfx');
       var n = Math.round(Math.min(80, W * H / 15000) * (low ? .5 : 1)); link = W < 600 ? 80 : 115;
       pts = []; for (var i = 0; i < n; i++) pts.push({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - .5) * .3, vy: (Math.random() - .5) * .3, r: Math.random() * 1.3 + .5 });
       streams = []; var sn = (W < 600 ? 14 : 28) * (low ? .5 : 1); for (var j = 0; j < sn; j++) { var s = {}; spawn(s, true); streams.push(s); }
     }
+    function center() { var r = cv.getBoundingClientRect(), m = mark.getBoundingClientRect(); cx = m.left + m.width / 2 - r.left; cy = m.top + m.height / 2 - r.top; }
     function pos(s, u) { var e = u * u, dx = cx - s.x0, dy = cy - s.y0, k = Math.sin(Math.PI * e) * s.b; return [s.x0 + dx * e - dy * k, s.y0 + dy * e + dx * k]; }
     function draw(now) {
       if (!running) return;
+      var dt = prev ? Math.min(3, (now - prev) / 16.67) : 1; prev = now;
       ctx.clearRect(0, 0, W, H);
       for (var i = 0; i < pts.length; i++) {
         var p = pts[i], dx = p.x - mouse.x, dy = p.y - mouse.y, d2 = dx * dx + dy * dy;
         if (d2 < 14000) { var f = (1 - d2 / 14000) * .05; p.vx += dx / Math.sqrt(d2 + 1) * f; p.vy += dy / Math.sqrt(d2 + 1) * f; }
-        p.vx *= .99; p.vy *= .99; p.x += p.vx; p.y += p.vy;
+        var damp = Math.pow(.99, dt); p.vx *= damp; p.vy *= damp; p.x += p.vx * dt; p.y += p.vy * dt;
         if (p.x < 0 || p.x > W) p.vx *= -1; if (p.y < 0 || p.y > H) p.vy *= -1;
         ctx.fillStyle = 'rgba(232,176,74,.55)'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
         for (var j = i + 1; j < pts.length; j++) {
@@ -77,7 +82,7 @@
       if (now - born > 1500) {
         ctx.lineCap = 'round';
         for (var k = 0; k < streams.length; k++) {
-          var s = streams[k]; s.u += s.v;
+          var s = streams[k]; s.u += s.v * dt;
           if (s.u >= 1) { spawn(s); continue; }
           var a = pos(s, Math.max(0, s.u - .05)), b = pos(s, s.u), near = s.u > .82;
           ctx.strokeStyle = near ? 'rgba(232,176,74,' + (1 - s.u) * 4 + ')' : 'rgba(143,179,196,' + (.15 + s.u * .7).toFixed(3) + ')';
@@ -86,9 +91,9 @@
       }
       requestAnimationFrame(draw);
     }
-    function start() { if (!running && visible && !document.hidden) { running = true; requestAnimationFrame(draw); } }
+    function start() { if (!running && visible && !document.hidden) { running = true; prev = 0; requestAnimationFrame(draw); } }
     function stop() { running = false; }
-    resize(); window.addEventListener('resize', resize); setTimeout(resize, 1700);
+    resize(); window.addEventListener('resize', resize); setTimeout(center, 1700);
     var hero = $('#hero');
     hero.addEventListener('pointermove', function (e) { var r = cv.getBoundingClientRect(); mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; });
     hero.addEventListener('pointerleave', function () { mouse.x = mouse.y = -999; });
@@ -436,25 +441,43 @@
   /* ================= как устроен агент ================= */
   var how = $('#how');
   (function () {
-    var svg = $('#how-svg'), cx = 300, cy = 230, s = '';
+    var svg = $('#how-svg'), viz = $('#how-viz');
     var SRC = ['Касса', 'Банк', 'Учёт', 'Склад', 'Камеры', 'Звонки', 'Фотоотчёты', 'Датчики', 'Отзывы'];
-    SRC.forEach(function (n, i) {
-      var a = (-90 + i * 40) * Math.PI / 180, x = cx + Math.cos(a) * 238, y = cy + Math.sin(a) * 182, w = n.length * 7.4 + 26;
-      var dx = cx - x, dy = cy - y, d = Math.sqrt(dx * dx + dy * dy), ex = cx - dx / d * 74, ey = cy - dy / d * 74;
-      s += '<path class="hv-ln" style="animation-delay:' + (-i * .13) + 's" d="M' + x + ' ' + y + 'Q' + ((x + ex) / 2 + dy * .12) + ' ' + ((y + ey) / 2 - dx * .12) + ' ' + ex + ' ' + ey + '"/>';
-      s += '<g class="hv-src"><rect x="' + (x - w / 2) + '" y="' + (y - 15) + '" width="' + w + '" height="30" rx="15"/><text x="' + x + '" y="' + (y + 4.5) + '" text-anchor="middle">' + n + '</text></g>';
-    });
-    var rows = '<g class="hv-rows"><text class="h" x="150" y="150" text-anchor="middle">по чекам</text><text class="h" x="450" y="150" text-anchor="middle">в банке</text>';
-    for (var r = 0; r < 4; r++) {
-      var y = 168 + r * 54, bad = r === 2;
-      rows += '<g class="' + (bad ? 'bad' : '') + '"><rect class="cell" x="60" y="' + y + '" width="180" height="38" rx="9"/><text x="78" y="' + (y + 24) + '">смена ' + (r + 1) + '</text>' +
-        '<rect class="cell" x="360" y="' + y + '" width="180" height="38" rx="9"/><text class="v" x="378" y="' + (y + 24) + '">' + (bad ? 'на 4 200 ₽ меньше' : 'смена ' + (r + 1)) + '</text>' +
-        '<path class="st" pathLength="1" style="transition-delay:' + (r * .15) + 's" d="M240 ' + (y + 19) + 'H360"/>' +
-        (bad ? '<path class="badm" d="M560 ' + (y + 13) + 'l12 12M572 ' + (y + 13) + 'l-12 12"/>' : '<path class="okm" d="M558 ' + (y + 19) + 'l5 5 10-11"/>') + '</g>';
+    /* пример: чеки против банка, расходится третья смена */
+    var ROWS = [['смена 1', '48 300', '48 300'], ['смена 2', '36 900', '36 900'], ['смена 3', '51 700', '47 500'], ['смена 4', '29 400', '29 400']];
+    /* две раскладки: на телефоне схема своя, а не уменьшенная копия */
+    var WIDE = { w: 600, h: 460, cx: 300, cy: 230, rx: 238, ry: 182, up: -168, f: 13, cw: 7.6, x1: 50, x2: 370, cell: 180, y0: 134, step: 68, ch: 54 };
+    var TALL = { w: 360, h: 420, cx: 180, cy: 210, rx: 122, ry: 176, up: -168, f: 14, cw: 8.2, x1: 4, x2: 206, cell: 150, y0: 124, step: 64, ch: 54 };
+    function scene() {
+      var g = innerWidth < 900 ? TALL : WIDE, s = '', mid = (g.x1 + g.cell + g.x2) / 2, right = g.x2 + g.cell;
+      SRC.forEach(function (n, i) {
+        var a = (-90 + i * 40) * Math.PI / 180, x = g.cx + Math.cos(a) * g.rx, y = g.cy + Math.sin(a) * g.ry, w = n.length * g.cw + 26;
+        var dx = g.cx - x, dy = g.cy - y, d = Math.sqrt(dx * dx + dy * dy), ex = g.cx - dx / d * 74, ey = g.cy - dy / d * 74;
+        s += '<path class="hv-ln" style="animation-delay:' + (-i * .13) + 's" d="M' + x + ' ' + y + 'Q' + ((x + ex) / 2 + dy * .12) + ' ' + ((y + ey) / 2 - dx * .12) + ' ' + ex + ' ' + ey + '"/>';
+        /* --fx/--fy: куда источник улетает, когда агент начинает сверку */
+        s += '<g class="hv-src" style="--fx:' + (dx * .72).toFixed(0) + 'px;--fy:' + (dy * .72 + g.up * .6).toFixed(0) + 'px;--i:' + i + '"><rect x="' + (x - w / 2) + '" y="' + (y - 16) + '" width="' + w + '" height="32" rx="16"/><text style="font-size:' + g.f + 'px" x="' + x + '" y="' + (y + 5) + '" text-anchor="middle">' + n + '</text></g>';
+      });
+      var rows = '<g class="hv-rows"><text class="h" x="' + (g.x1 + g.cell / 2) + '" y="' + (g.y0 - 12) + '" text-anchor="middle">По чекам</text><text class="h" x="' + (g.x2 + g.cell / 2) + '" y="' + (g.y0 - 12) + '" text-anchor="middle">В банке</text>';
+      ROWS.forEach(function (r, k) {
+        var y = g.y0 + k * g.step, my = y + g.ch / 2, bad = r[1] !== r[2];
+        function cell(x, cap, v, c) { return '<rect class="cell" x="' + x + '" y="' + y + '" width="' + g.cell + '" height="' + g.ch + '" rx="12"/><text class="c" x="' + (x + 16) + '" y="' + (y + 21) + '">' + cap + '</text><text class="v ' + c + '" x="' + (x + 16) + '" y="' + (y + 42) + '">' + v + ' ₽</text>'; }
+        rows += '<g class="row' + (bad ? ' bad' : '') + '" style="--k:' + k + '">' + cell(g.x1, r[0], r[1], '') + cell(g.x2, 'поступило', r[2], 'r') +
+          '<path class="st" pathLength="1" d="M' + (g.x1 + g.cell) + ' ' + my + 'H' + g.x2 + '"/><g class="nd"><circle cx="' + mid + '" cy="' + my + '" r="14"/>' +
+          (bad ? '<path d="M' + (mid - 4.5) + ' ' + (my - 4.5) + 'l9 9m0 -9l-9 9"/>' : '<path d="M' + (mid - 5.5) + ' ' + (my + .5) + 'l4 4 7-8"/>') + '</g></g>';
+      });
+      var end = g.y0 + 3 * g.step + g.ch;
+      rows += '<path class="beam" style="--to:' + (end - g.y0) + 'px" d="M' + g.x1 + ' ' + g.y0 + 'H' + right + '"/>';
+      rows += '<text class="sum" x="' + g.cx + '" y="' + (end + 26) + '" text-anchor="middle">смена 3: не хватает 4 200 ₽ · пример</text></g>';
+      var c = g.cx + ' ' + g.cy;
+      var markG = '<g class="hv-mark"><circle cx="' + g.cx + '" cy="' + g.cy + '" r="110" fill="url(#glow)"/><g transform="translate(' + c + ') scale(.3) translate(-540 -465)"><circle class="sr2" cx="540" cy="465" r="262" fill="none" stroke="#E8B04A" stroke-width="10" stroke-dasharray="90 60"/><use href="#mark" x="328" y="253" width="424" height="424"/></g></g>';
+      svg.setAttribute('viewBox', '0 0 ' + g.w + ' ' + g.h);
+      svg.style.setProperty('--org', g.cx + 'px ' + g.cy + 'px');
+      svg.style.setProperty('--up', g.up + 'px');
+      viz.style.aspectRatio = g.w + ' / ' + g.h;
+      svg.innerHTML = s + rows + markG;
     }
-    rows += '</g>';
-    var markG = '<g class="hv-mark"><circle cx="300" cy="230" r="110" fill="url(#glow)"/><g transform="translate(300 230) scale(.3) translate(-540 -465)"><circle class="sr2" cx="540" cy="465" r="262" fill="none" stroke="#E8B04A" stroke-width="10" stroke-dasharray="90 60"/><use href="#mark" x="328" y="253" width="424" height="424"/></g></g>';
-    svg.innerHTML = s + rows + markG;
+    scene();
+    window.matchMedia('(min-width: 900px)').addEventListener('change', scene);
     var steps = $$('#how-steps li'), desc = $('#how-desc'), phase = -1;
     function setPhase(ph) {
       if (ph === phase) return; phase = ph; how.dataset.phase = ph;
@@ -718,7 +741,7 @@
       toRequest('Хочу узнавать об отклонениях в тот же день. Сейчас проверяем ' + f + '.');
     });
     checks(); draw();
-    new IntersectionObserver(function (en, ob) { if (en[0].isIntersecting) { ob.disconnect(); if (!played) play(); } }, { threshold: .6 }).observe(plot);
+    new IntersectionObserver(function (en, ob) { if (en[0].isIntersecting) { ob.disconnect(); if (!played) play(); } }, { threshold: .25 }).observe(plot);
   })();
 
   /* точки под каруселью принципов на телефоне */
@@ -732,7 +755,36 @@
       d.forEach(function (i, n) { i.classList.toggle('on', n === k); });
     }
     box.addEventListener('scroll', mark, { passive: true });
+    if (window.matchMedia('(max-width: 699px)').matches) new IntersectionObserver(function (en, ob) {
+      if (en[0].isIntersecting) { cards.forEach(function (c) { c.classList.add('in'); }); ob.disconnect(); }
+    }, { threshold: .15 }).observe(box);
     mark();
+  })();
+
+
+  /* ================= v13: сутки к «до 35%» ================= */
+  (function () {
+    var box = $('#day'); if (!box) return;
+    var svg = $('#day-svg'), txt = $('#day-txt'), s = '', turn = 0, touched = false, mode = 'all';
+    function pt(r, deg) { var a = (deg - 90) * Math.PI / 180; return (150 + Math.cos(a) * r).toFixed(1) + ' ' + (150 + Math.sin(a) * r).toFixed(1); }
+    for (var i = 0; i < 24; i++) s += '<path class="hr' + (i < 10 || i > 22 ? ' night' : '') + '" style="--h:' + i + '" d="M' + pt(124, i * 15 + 1.5) + 'A124 124 0 0 1 ' + pt(124, i * 15 + 13.5) + '"/>';
+    [0, 6, 12, 18].forEach(function (n) { var p = pt(95, n * 15).split(' '); s += '<text x="' + p[0] + '" y="' + (+p[1] + 4) + '" text-anchor="middle">' + pad(n) + '</text>'; });
+    s += '<g class="hand"><path d="M150 40V12"/><circle cx="150" cy="12" r="4.5"/></g>';
+    svg.innerHTML = s;
+    var hand = $('.hand', svg);
+    function set(m) {
+      if (m === mode) return; mode = m;
+      turn += 360; hand.style.transform = 'rotate(' + turn + 'deg)';
+      box.classList.toggle('plan', m === 'plan');
+      txt.textContent = m === 'plan' ? 'по графику' : 'круглые сутки';
+      if (!reduce) txt.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.16,1,.3,1)' });
+      $$('button', box).forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.d === m)); });
+    }
+    $$('button', box).forEach(function (b) { b.addEventListener('click', function () { touched = true; set(b.dataset.d); }); });
+    new IntersectionObserver(function (en, ob) {
+      if (!en[0].isIntersecting) return; ob.disconnect();
+      setTimeout(function () { if (!touched) set('plan'); }, reduce ? 0 : 1300);
+    }, { threshold: .6 }).observe($('.day__dial', box));
   })();
 
 
@@ -756,7 +808,6 @@
       var y = scrollY, h = hero.offsetHeight;
       if (y > h) return;
       var k = y / h;
-      inn.style.transform = 'translate3d(0,' + (y * .28).toFixed(1) + 'px,0)';
       inn.style.opacity = (1 - k * 1.15).toFixed(3);
       if (cue) cue.style.opacity = Math.max(0, 1 - k * 4).toFixed(3);
       if (toast) toast.style.opacity = Math.max(0, 1 - k * 1.6).toFixed(3);
@@ -767,17 +818,19 @@
   /* 3. Плавная прокрутка колесом мыши на компьютере (на телефоне — родная) */
   (function () {
     var fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-    var cur = scrollY, target = scrollY, running = false, ease = .1;
+    var cur = scrollY, target = scrollY, running = false, ease = .1, raf = 0, prev = 0, lastWheel = -1e4, touchpad = false;
     function max() { return document.documentElement.scrollHeight - innerHeight; }
-    function loop() {
-      cur += (target - cur) * ease;
+    function loop(now) {
+      var dt = prev ? Math.min(3, (now - prev) / 16.67) : 1; prev = now;
+      cur += (target - cur) * (1 - Math.pow(1 - ease, dt));
       if (Math.abs(target - cur) < .5) { cur = target; running = false; }
       window.scrollTo(0, cur);
-      if (running) requestAnimationFrame(loop);
+      if (running) raf = requestAnimationFrame(loop);
     }
+    function halt() { cancelAnimationFrame(raf); running = false; }
     function go(y, k) {
       target = clamp(y, 0, max()); ease = k || .1;
-      if (!running) { cur = scrollY; running = true; requestAnimationFrame(loop); }
+      if (!running) { cur = scrollY; prev = 0; running = true; raf = requestAnimationFrame(loop); }
     }
     function scrollable(el, dy) {
       if (!(el instanceof Element)) return false;
@@ -810,6 +863,10 @@
     window.addEventListener('wheel', function (e) {
       if (e.defaultPrevented || e.ctrlKey || root.classList.contains('locked')) return;
       var dy = e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerHeight : 1);
+      /* тачпад шлёт мелкие шаги и сам плавный: решаем по первому событию жеста */
+      if (e.timeStamp - lastWheel > 200) touchpad = e.deltaMode === 0 && Math.abs(dy) < 50;
+      lastWheel = e.timeStamp;
+      if (touchpad) { if (running) halt(); return; }
       if (Math.abs(e.deltaX) > Math.abs(dy)) return;
       if (scrollable(e.target, dy)) return;
       e.preventDefault();
