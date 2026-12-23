@@ -22,8 +22,8 @@
   <meta name="color-scheme" content="only light">
   <link rel="preload" href="fonts/montserrat-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/inter-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="fonts.css?v=16">
-  <link rel="stylesheet" href="site.css?v=16">
+  <link rel="stylesheet" href="fonts.css?v=17">
+  <link rel="stylesheet" href="site.css?v=17">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -119,7 +119,30 @@
       </div>
     </section>
 
-    <div class="nudge reveal"><p>Хотите получать такие карточки по своему бизнесу?</p><a class="btn" href="#request" data-req="Хочу получать карточки об отклонениях по своему бизнесу">Хочу так же</a></div>
+    <section class="sec when" id="when" aria-labelledby="when-t">
+      <span class="label">Зачем каждый день</span>
+      <h2 id="when-t">Когда вы об этом узнаёте?</h2>
+      <p class="sec__lead">Пять отклонений за один месяц. Выберите, как часто вы это проверяете сейчас.</p>
+      <div class="when__freq" id="when-freq" role="group" aria-label="Как часто вы проверяете сейчас">
+        <button type="button" data-p="7" aria-pressed="false">Раз в неделю</button>
+        <button type="button" data-p="15" aria-pressed="false">Раз в две недели</button>
+        <button type="button" data-p="30" aria-pressed="true">Раз в месяц</button>
+      </div>
+      <figure class="when__card" id="when-card">
+        <div class="when__stats">
+          <div class="when__stat"><small>Проверяете сами</small><b id="when-lag">0</b><span><em id="when-word">дней</em> в сумме об отклонениях никто не знает</span></div>
+          <div class="when__stat when__stat--ag"><small>С агентом</small><b>тот же день</b><span>карточка приходит, когда отклонение появилось</span></div>
+        </div>
+        <div class="when__legend" aria-hidden="true"><span><i class="k-dot"></i>агент заметил</span><span><i class="k-bar"></i>никто не знает</span><span><i class="k-end"></i>заметили на проверке</span></div>
+        <div class="when__plot" id="when-plot"></div>
+        <div class="when__time">
+          <label for="when-day">День <b id="when-daynum">1</b> из 30 — потяните</label>
+          <input type="range" id="when-day" min="1" max="30" step="0.1" value="1">
+        </div>
+        <figcaption>Схема на примерах, не замер вашего бизнеса. <button type="button" id="when-replay">Проиграть ещё раз</button></figcaption>
+      </figure>
+      <div class="when__cta"><a class="btn" href="#request" id="when-go">Хочу узнавать в тот же день</a></div>
+    </section>
 
     <section class="sec quiz" id="quiz" aria-labelledby="quiz-t">
       <span class="label">Проверьте себя</span>
@@ -167,6 +190,7 @@
           <h3>Начинаем с одной задачи</h3><p>Не нужно покупать всё сразу: берём то, что делают по кругу каждую неделю.</p>
         </article>
       </div>
+      <div class="cards__dots" id="cards-dots" aria-hidden="true"></div>
     </section>
 
     <section class="band" id="start">
@@ -262,7 +286,7 @@
     </div>
   </dialog>
 
-<script src="modules.js?v=16"></script>
-<script src="site.js?v=16"></script>
+<script src="modules.js?v=17"></script>
+<script src="site.js?v=17"></script>
 </body>
 </html>

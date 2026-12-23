@@ -893,6 +893,66 @@ main { position: relative; }
 .quiz__list button { transition: border-color .35s, background-color .35s, transform .2s var(--ease); }
 @media (min-width: 900px) { .quiz__niches { flex-wrap: wrap; overflow: visible; } }
 
+/* ================= v9: график «когда вы узнаёте», карусель принципов ================= */
+.how { height: 270vh; }
+.when { --k-ag: #C4912F; --k-bad: #C8463B; }
+.when__freq { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+.when__freq button { min-height: 40px; padding: 0 16px; border: 1px solid var(--line2); border-radius: 999px; background: none; color: var(--paper); font: 500 13px var(--f-body); cursor: pointer; transition: background .35s var(--ease), color .35s; }
+.when__freq button[aria-pressed="true"] { background: var(--paper); border-color: var(--paper); color: var(--bg0); }
+.when__card { margin: 16px 0 0; padding: 18px 16px; border: 1px solid var(--line); border-radius: 22px; background: var(--s1); }
+.when__stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.when__stat { display: grid; align-content: start; gap: 4px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); }
+.when__stat small { font: 500 10px/1.4 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.when__stat b { font: 700 clamp(34px, 6vw, 58px)/1 var(--f-head); letter-spacing: -.03em; color: var(--alert-t); font-variant-numeric: tabular-nums; }
+.when__stat--ag b { font-size: clamp(19px, 4vw, 40px); line-height: 1.25; color: var(--agent); }
+.when__stat span { font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+.when__stat em { font-style: normal; }
+.when__legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 18px; font-size: 12px; color: var(--muted); }
+.when__legend span { display: inline-flex; align-items: center; gap: 7px; }
+.when__legend i { display: inline-block; }
+.k-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--k-ag); }
+.k-bar { width: 18px; height: 6px; border-radius: 3px; background: var(--k-bad); }
+.k-end { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--paper); }
+.when__plot { margin-top: 8px; }
+.when__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.when__name { font-size: 13.5px; line-height: 1.35; color: var(--paper); text-decoration: none; }
+.when__name small { display: block; font: 500 10px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.when__val { grid-column: 2; grid-row: 1; min-width: 56px; text-align: right; font: 600 14px var(--f-mono); color: var(--paper); font-variant-numeric: tabular-nums; }
+.when__track { grid-column: 1 / -1; position: relative; height: 22px; margin: 0 8px; touch-action: pan-y; cursor: ew-resize; }
+.when__track::before { content: ''; position: absolute; left: 0; right: 0; top: 10.5px; height: 1px; background: var(--line2); }
+.when__track i, .when__track b, .when__track u, .when__track s { position: absolute; top: 11px; }
+.when__track i { height: 8px; margin-top: -4px; border-radius: 0 4px 4px 0; background: var(--k-bad); }
+.when__track b { width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--k-ag); box-shadow: 0 0 0 2px var(--s1); transform: scale(0); transition: transform .45s cubic-bezier(.34,1.7,.5,1); }
+.when__track u { width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; border: 2px solid var(--paper); border-radius: 50%; background: var(--s1); transform: scale(0); transition: transform .45s cubic-bezier(.34,1.7,.5,1); }
+.when__track s { top: 0; bottom: 0; width: 1px; margin-left: -.5px; text-decoration: none; background: repeating-linear-gradient(var(--dline) 0 3px, transparent 3px 6px); }
+.when__track .on { transform: scale(1); }
+.when__track .cur { top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--paper); opacity: .35; }
+.when:not(.playing):not(.drag) .when__track i { transition: width .7s var(--ease); }
+.when__time { margin-top: 14px; }
+.when__time label { display: block; font: 500 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.when__time b { color: var(--paper); font-variant-numeric: tabular-nums; }
+.when__time input { display: block; width: 100%; height: 36px; margin: 2px 0 0; accent-color: var(--k-ag); cursor: pointer; }
+.when__card figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; margin-top: 8px; font-size: 12px; color: var(--muted); }
+.when__card figcaption button { padding: 0; border: 0; background: none; color: var(--agent); font: 600 12px var(--f-body); cursor: pointer; }
+.when__cta { margin-top: 22px; text-align: center; }
+.cards__dots { display: none; }
+@media (min-width: 900px) {
+  .when__card { padding: 26px 30px; }
+  .when__row { grid-template-columns: 300px minmax(0, 1fr) 70px; gap: 20px; }
+  .when__track { grid-column: 2; grid-row: 1; }
+  .when__val { grid-column: 3; }
+  .when__time { padding: 0 90px 0 320px; }
+}
+@media (max-width: 699px) {
+  .when { padding-top: 64px; padding-bottom: 64px; }
+  #principles .cards { display: flex; gap: 12px; margin-left: -18px; margin-right: -18px; padding: 0 18px 4px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 18px; scrollbar-width: none; }
+  #principles .cards::-webkit-scrollbar { display: none; }
+  #principles .pr { flex: 0 0 86%; scroll-snap-align: start; transform: none; }
+  .cards__dots { display: flex; justify-content: center; gap: 7px; margin-top: 16px; }
+  .cards__dots i { width: 7px; height: 7px; border-radius: 4px; background: var(--line2); transition: width .35s var(--ease), background .35s; }
+  .cards__dots i.on { width: 22px; background: var(--agent); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }

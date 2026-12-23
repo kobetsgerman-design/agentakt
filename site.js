@@ -1,4 +1,4 @@
-/* АгентАкт — сценарии сайта: первый экран, пульт, лаборатория модуля, «Как устроен агент», карта применения */
+/* АгентАкт — сценарии сайта: первый экран, пульт, лаборатория модуля, «Как устроен агент» */
 (function () {
   'use strict';
   var root = document.documentElement;
@@ -514,7 +514,7 @@
     var main = $('#top'), spine = $('#spine');
     if (!spine) return;
     var fill = $('.spine__fill', spine), dot = $('.spine__dot', spine);
-    var secs = ['#pult', '#how', '#quiz', '#principles', '#start', '#faq', '#request'].map(function (q) { return $(q); });
+    var secs = ['#pult', '#how', '#when', '#quiz', '#principles', '#start', '#faq', '#request'].map(function (q) { return $(q); });
     var nodes = secs.map(function () { var n = document.createElement('i'); n.className = 'spine__node'; spine.appendChild(n); return n; });
     var top = 0, h = 1, marks = [], tick = false, cur = null;
     function pageY(el) { return el.getBoundingClientRect().top + scrollY; }
@@ -642,10 +642,104 @@
 
 
 
+  /* ================= v9: график «когда вы об этом узнаёте» ================= */
+  (function () {
+    var sec = $('#when'); if (!sec) return;
+    var E = [[2, 'finansy', 'В банк пришло меньше, чем по чекам'], [8, 'klimat', 'Климат работает после закрытия'], [12, 'video', 'Очередь вышла за норму'], [17, 'zadachi', 'Заявка на ремонт просрочена'], [23, 'sklad', 'Позиция давно не продаётся']];
+    var plot = $('#when-plot'), range = $('#when-day'), period = 30, day = 1, raf = 0, played = false;
+    function x(d) { return (d - 1) / 29 * 100; }
+    /* проверка раз в period дней, последняя — в конце месяца */
+    function found(d) { return Math.min(30, Math.ceil(d / period) * period); }
+    function word(n) { var a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'день' : (a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'дня' : 'дней'); }
+    var rows = E.map(function (e) {
+      var row = document.createElement('div'); row.className = 'when__row';
+      var m = M.filter(function (k) { return k.id === e[1]; })[0];
+      row.innerHTML = '<a class="when__name" href="#modul/' + e[1] + '"><small>день ' + e[0] + ' · ' + m.name + '</small>' + e[2] + '</a><span class="when__val"></span><div class="when__track"><i></i><u></u><b></b><s class="cur"></s></div>';
+      plot.appendChild(row);
+      var tr = $('.when__track', row), r = { d: e[0], tr: tr, bar: $('i', tr), end: $('u', tr), dot: $('b', tr), cur: $('.cur', tr), val: $('.when__val', row) };
+      r.bar.style.left = r.dot.style.left = x(r.d) + '%';
+      return r;
+    });
+    function checks() {
+      rows.forEach(function (r) {
+        $$('s:not(.cur)', r.tr).forEach(function (s) { r.tr.removeChild(s); });
+        for (var p = period; p <= 30; p += period) { var s = document.createElement('s'); s.style.left = x(p) + '%'; r.tr.insertBefore(s, r.bar); }
+      });
+    }
+    function draw() {
+      var sum = 0;
+      rows.forEach(function (r) {
+        var f = found(r.d), lag = Math.max(0, Math.min(day, f) - r.d), n = Math.round(lag);
+        sum += n;
+        r.bar.style.width = (lag / 29 * 100) + '%';
+        r.end.style.left = x(f) + '%';
+        r.end.classList.toggle('on', day >= f);
+        r.dot.classList.toggle('on', day >= r.d);
+        r.cur.style.left = x(day) + '%';
+        r.val.textContent = day >= r.d ? n + ' дн.' : '—';
+      });
+      $('#when-lag').textContent = sum;
+      $('#when-word').textContent = word(sum);
+      $('#when-daynum').textContent = Math.round(day);
+      range.value = day;
+    }
+    function stop() { cancelAnimationFrame(raf); raf = 0; sec.classList.remove('playing'); }
+    function play() {
+      stop(); played = true;
+      if (reduce) { day = 30; draw(); return; }
+      var t0 = null;
+      sec.classList.add('playing');
+      raf = requestAnimationFrame(function f(now) {
+        if (t0 === null) t0 = now;
+        var k = Math.min(1, (now - t0) / 5500);
+        day = 1 + 29 * k; draw();
+        if (k < 1) raf = requestAnimationFrame(f); else stop();
+      });
+    }
+    $$('#when-freq button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        $$('#when-freq button').forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+        period = +b.dataset.p; checks();
+        if (!raf) { day = 30; draw(); }
+      });
+    });
+    range.addEventListener('input', function () { stop(); played = true; sec.classList.add('drag'); day = +range.value; draw(); });
+    range.addEventListener('change', function () { sec.classList.remove('drag'); });
+    rows.forEach(function (r) {
+      function at(e) { var b = r.tr.getBoundingClientRect(); day = clamp(1 + (e.clientX - b.left) / b.width * 29, 1, 30); draw(); }
+      r.tr.addEventListener('pointerdown', function (e) { stop(); played = true; sec.classList.add('drag'); r.tr.setPointerCapture(e.pointerId); at(e); });
+      r.tr.addEventListener('pointermove', function (e) { if (r.tr.hasPointerCapture(e.pointerId)) at(e); });
+      ['pointerup', 'pointercancel'].forEach(function (n) { r.tr.addEventListener(n, function () { sec.classList.remove('drag'); }); });
+    });
+    $('#when-replay').addEventListener('click', play);
+    $('#when-go').addEventListener('click', function (e) {
+      e.preventDefault();
+      var f = $('#when-freq [aria-pressed="true"]').textContent.toLowerCase();
+      toRequest('Хочу узнавать об отклонениях в тот же день. Сейчас проверяем ' + f + '.');
+    });
+    checks(); draw();
+    new IntersectionObserver(function (en, ob) { if (en[0].isIntersecting) { ob.disconnect(); if (!played) play(); } }, { threshold: .6 }).observe(plot);
+  })();
+
+  /* точки под каруселью принципов на телефоне */
+  (function () {
+    var box = $('#principles .cards'), dots = $('#cards-dots'); if (!box || !dots) return;
+    var cards = $$('.pr', box);
+    var d = cards.map(function () { var i = document.createElement('i'); dots.appendChild(i); return i; });
+    function mark() {
+      var left = box.scrollLeft, end = left >= box.scrollWidth - box.clientWidth - 4;
+      var k = end ? cards.length - 1 : Math.round(left / (cards[0].offsetWidth + 12));
+      d.forEach(function (i, n) { i.classList.toggle('on', n === k); });
+    }
+    box.addEventListener('scroll', mark, { passive: true });
+    mark();
+  })();
+
+
   /* ================= v7: плавность прокрутки и экономия ================= */
   /* 1. Всё, что вне экрана, не анимируется: телефон не тратит силы на невидимое */
   (function () {
-    var list = $$('#hero, #pult, #how, #quiz, #principles, #start, #faq, #request, .nudge');
+    var list = $$('#hero, #pult, #how, #when, #quiz, #principles, #start, #faq, #request, .nudge');
     list.forEach(function (e) { e.classList.add('off'); });
     var ob = new IntersectionObserver(function (en) {
       en.forEach(function (x) { x.target.classList.toggle('off', !x.isIntersecting); });
